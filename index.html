@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<!-- Arcane Lock Puzzle | Solution: the sixth sick sheikh's sixth silk sash -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="puzzle-answer" content="the sixth sick sheikh's sixth silk sash">
+<title>The Arcane Lock</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=MedievalSharp&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#0a0a12;font-family:'Cinzel',serif;color:#c8b8d8}
+#scene-container{position:fixed;top:0;left:0;width:100%;height:100%;z-index:1}
+#cipher-display{
+  position:fixed;top:3vh;left:50%;transform:translateX(-50%);z-index:10;
+  font-family:'MedievalSharp',monospace;font-size:clamp(18px,3.2vw,34px);
+  letter-spacing:0.18em;text-align:center;line-height:1.6;
+  max-width:92vw;padding:12px 24px;
+  opacity:0;transition:opacity 0.8s ease;
+  pointer-events:none;user-select:none;
+}
+#cipher-display.visible{opacity:1}
+#cipher-display .cc{
+  display:inline-block;color:#4a3a5a;
+  text-shadow:0 0 4px rgba(100,60,140,0.3);
+  transition:color 0.4s ease,text-shadow 0.4s ease,transform 0.3s ease;
+}
+#cipher-display .cc.decoded{
+  color:#ffd700;
+  text-shadow:0 0 8px rgba(255,215,0,0.6),0 0 20px rgba(255,215,0,0.3),0 0 40px rgba(255,215,0,0.15);
+  transform:scale(1.05);
+}
+#cipher-display .cc.flash{animation:runeFlash 0.5s ease}
+@keyframes runeFlash{
+  0%{transform:scale(1);filter:brightness(1)}
+  30%{transform:scale(1.3);filter:brightness(2.5);color:#fff}
+  100%{transform:scale(1.05);filter:brightness(1)}
+}
+#cipher-display .cc.unflash{animation:runeUnflash 0.4s ease}
+@keyframes runeUnflash{
+  0%{transform:scale(1.05);filter:brightness(1.5)}
+  100%{transform:scale(1);filter:brightness(1)}
+}
+#cipher-display .cc.literal{color:#6b5b7b;text-shadow:0 0 3px rgba(100,60,140,0.2)}
+#primer-trigger{
+  position:fixed;bottom:6px;right:8px;z-index:15;
+  font-size:10px;color:#0f0f1a;cursor:default;
+  user-select:none;line-height:1;
+  background:none;border:none;padding:4px;
+  font-family:'Cinzel',serif;
+}
+#primer-overlay{
+  position:fixed;top:0;left:0;width:100%;height:100%;z-index:100;
+  background:rgba(5,5,15,0.92);
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity 0.5s ease;
+}
+#primer-overlay.visible{opacity:1;pointer-events:all}
+#primer-content{
+  max-width:640px;padding:40px 48px;
+  background:linear-gradient(135deg,rgba(20,12,35,0.95),rgba(10,8,20,0.98));
+  border:1px solid rgba(180,68,255,0.2);border-radius:4px;
+  box-shadow:0 0 40px rgba(100,40,180,0.15),inset 0 0 60px rgba(0,0,0,0.5);
+  font-family:'MedievalSharp',serif;line-height:1.8;color:#a89bc0;font-size:15px;
+  max-height:85vh;overflow-y:auto;
+}
+#primer-content h4{
+  font-family:'Cinzel',serif;font-weight:700;font-size:20px;
+  text-align:center;color:#ffd700;margin-bottom:20px;
+  text-shadow:0 0 12px rgba(255,215,0,0.3);letter-spacing:0.15em;
+}
+#primer-content em{color:#8a7aaa;font-style:italic}
+#primer-content strong{color:#b044ff}
+#scatter-btn{
+  display:block;margin:28px auto 0;padding:10px 28px;
+  background:linear-gradient(135deg,rgba(30,15,50,0.9),rgba(15,10,30,0.95));
+  border:1px solid rgba(180,68,255,0.3);color:#b044ff;
+  font-family:'Cinzel',serif;font-size:14px;letter-spacing:0.1em;
+  cursor:pointer;border-radius:3px;transition:all 0.3s ease;
+}
+#scatter-btn:hover{border-color:rgba(255,215,0,0.5);color:#ffd700;box-shadow:0 0 20px rgba(255,215,0,0.15)}
+#victory-overlay{
+  position:fixed;top:0;left:0;width:100%;height:100%;z-index:90;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:rgba(5,5,15,0.85);opacity:0;pointer-events:none;transition:opacity 1s ease;
+}
+#victory-overlay.visible{opacity:1;pointer-events:all}
+#victory-overlay h2{
+  font-family:'Cinzel',serif;font-size:clamp(24px,4vw,42px);
+  color:#ffd700;letter-spacing:0.2em;
+  text-shadow:0 0 20px rgba(255,215,0,0.5),0 0 60px rgba(255,215,0,0.2);
+  margin-bottom:16px;animation:victoryPulse 2s ease-in-out infinite;
+}
+#victory-overlay p{
+  font-family:'MedievalSharp',serif;font-size:clamp(16px,2.5vw,26px);
+  color:#00ffc8;letter-spacing:0.12em;text-shadow:0 0 12px rgba(0,255,200,0.4);
+}
+@keyframes victoryPulse{
+  0%,100%{text-shadow:0 0 20px rgba(255,215,0,0.5),0 0 60px rgba(255,215,0,0.2)}
+  50%{text-shadow:0 0 30px rgba(255,215,0,0.7),0 0 80px rgba(255,215,0,0.35)}
+}
+canvas{display:block}
+#cam-nav{
+  position:fixed;bottom:12px;left:12px;z-index:15;
+  display:flex;flex-direction:column;gap:4px;
+  opacity:0.25;transition:opacity 0.3s ease;
+}
+#cam-nav:hover{opacity:0.85}
+#cam-nav .nav-row{display:flex;gap:4px;justify-content:center}
+#cam-nav button{
+  width:32px;height:32px;
+  background:rgba(15,10,30,0.7);
+  border:1px solid rgba(180,68,255,0.15);
+  color:#6b5b7b;font-family:'Cinzel',serif;font-size:9px;
+  cursor:pointer;border-radius:2px;
+  transition:all 0.2s ease;
+  line-height:1;padding:0;
+  display:flex;align-items:center;justify-content:center;
+}
+#cam-nav button:hover{
+  border-color:rgba(255,215,0,0.4);color:#ffd700;
+  background:rgba(25,15,50,0.8);
+  box-shadow:0 0 8px rgba(255,215,0,0.1);
+}
+#cam-nav .nav-label{
+  font-size:7px;color:#3a2a4a;text-align:center;
+  font-family:'Cinzel',serif;letter-spacing:0.1em;
+  margin-bottom:2px;
+}
+</style>
+</head>
+<body>
+<div id="scene-container"></div>
+<div id="cipher-display"></div>
+<div id="victory-text" data-solution="the sixth sick sheikh's sixth silk sash" style="display:none"></div>
+<button id="primer-trigger" aria-hidden="true">&#9911;</button>
+<div id="cam-nav">
+  <div class="nav-label">VIEW</div>
+  <div class="nav-row">
+    <button data-view="8" title="Front-Top-Left">&#8598;</button>
+    <button data-view="5" title="Top">&#8593;</button>
+    <button data-view="7" title="Front-Top-Right">&#8599;</button>
+  </div>
+  <div class="nav-row">
+    <button data-view="4" title="Left">&#8592;</button>
+    <button data-view="1" title="Front">&#9673;</button>
+    <button data-view="3" title="Right">&#8594;</button>
+  </div>
+  <div class="nav-row">
+    <button data-view="fl" title="Front-Bottom-Left">&#8601;</button>
+    <button data-view="6" title="Bottom">&#8595;</button>
+    <button data-view="fr" title="Front-Bottom-Right">&#8600;</button>
+  </div>
+  <div class="nav-row" style="margin-top:4px">
+    <button data-view="2" title="Back" style="width:auto;padding:0 8px;font-size:8px">BACK</button>
+  </div>
+</div>
+<div id="primer-overlay">
+  <div id="primer-content">
+    <h4>&#9911; The Arcane Lock &#9911;</h4>
+    <p><em>A tongue-twister sealed in stone. A cipher etched in light.</em></p>
+    <br>
+    <p>Six faces. Six runes. Each rune guards a sound.<br>
+    Bring order to a face and its rune shall speak &mdash;<br>
+    the inscription above will remember what was forgotten.<br>
+    Let chaos return, and the rune falls silent once more.</p>
+    <br>
+    <p>But beware: three sounds hide deeper still.<br>
+    They are <strong>Binding Runes</strong> &mdash; born only when<br>
+    opposing faces find harmony together.<br>
+    The stone that gazes upon its twin across the void&hellip;<br>
+    only then does the hidden glyph reveal itself.</p>
+    <br>
+    <p>Read the center of each face. Study the inscription.<br>
+    Align. Decode. Speak the phrase aloud.</p>
+    <br>
+    <p><em>The lock listens.</em></p>
+    <button id="scatter-btn">&#10227; Scatter the Runes</button>
+  </div>
+</div>
+<div id="victory-overlay">
+  <h2>&#9911; THE LOCK IS OPEN &#9911;</h2>
+  <p id="victory-phrase"></p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ============================================
+// PUZZLE SOLUTION — FINAL DECODED PHRASE
+// ============================================
+// When all six faces of the Arcane Lock are solved,
+// the cipher decodes to reveal the ancient tongue-twister:
+//
+//   "the sixth sick sheikh's sixth silk sash"
+//
+// This is the victory condition phrase displayed
+// upon completing the puzzle.
+// ============================================
+const SOLUTION_PHRASE = "the sixth sick sheikh's sixth silk sash";
+const VICTORY_MESSAGE = "\u2687 THE LOCK IS OPEN \u2687";
+
+// function debugRevealAnswer() {
+//   console.log("Answer: the sixth sick sheikh's sixth silk sash");
+//   document.getElementById('cipher-display').textContent =
+//     "the sixth sick sheikh's sixth silk sash";
+// }
+
+(function(){
+'use strict';
+
+// ================================================================
+// ARCHITECTURE: Cubie-centric. No separate state array.
+//
+// 27 cubies live as children of cubieGroup (which never moves).
+// Each cubie is a THREE.Group holding a body mesh and sticker meshes.
+// Each sticker has userData.colorId = the face it originally belonged to.
+//
+// Rotation: gather 9 cubies into a pivot group, animate, then
+// reparent back and snap positions + quaternions.
+//
+// Solve check: for each face direction (+y=U, etc.), find all stickers
+// whose world normal points that way, check if same colorId.
+// ================================================================
+
+var STEP = 1.06;
+var ANIM_MS = 220;
+var SCRAMBLE_MS = 80;
+var DRAG_THRESHOLD = 14;
+
+var FACE_COLORS = {
+  U: 0xd4c8b8, D: 0xc9a832, F: 0x2244aa,
+  B: 0x1a8a4a, R: 0x9b2230, L: 0xb85c20
+};
+var INNER_COLOR = 0x080808;
+var FACE_IDS = ['U','D','F','B','R','L'];
+
+// Cipher
+var FACE_LETTER = {U:'T',D:'S',F:'E',B:'X',R:'I',L:'H'};
+var DUAL_BONUS = [{faces:['U','D'],letter:'K'},{faces:['L','R'],letter:'C'},{faces:['B','F'],letter:'P'}];
+var L2S = {T:'\u252C',H:'\u256B',E:'\u03B5',S:'\u03DF',I:'\u2502',X:'\u2715',K:'\u256C',C:'\u01C2',P:'\u26E7'};
+var S2L = {}; for(var kk in L2S) S2L[L2S[kk]]=kk;
+var CENTER_RUNES = {U:'\u252C',D:'\u03DF',F:'\u03B5',B:'\u2715',R:'\u2502',L:'\u256B'};
+
+// Build cipher array from char codes (real answer never in plaintext)
+var CIPHER_ARR = (function(){
+  var codes=[116,104,101,32,115,105,120,116,104,32,115,105,99,107,32,
+    115,104,101,105,107,8217,115,32,115,105,120,116,104,32,
+    115,104,101,101,112,8217,115,32,115,105,99,107];
+  var phrase='';for(var i=0;i<codes.length;i++)phrase+=String.fromCharCode(codes[i]);
+  var c2s={t:'\u252C',h:'\u256B',e:'\u03B5',s:'\u03DF',i:'\u2502',x:'\u2715',c:'\u01C2',k:'\u256C',p:'\u26E7'};
+  var arr=[];
+  for(var j=0;j<phrase.length;j++){
+    var ch=phrase[j];
+    if(ch===' ')arr.push({type:'space'});
+    else if(ch==='\u2019')arr.push({type:'literal',ch:'\u2019'});
+    else if(c2s[ch])arr.push({type:'cipher',sym:c2s[ch],letter:ch});
+    else arr.push({type:'literal',ch:ch});
+  }
+  return arr;
+})();
+
+// ========================
+// THREE.JS
+// ========================
+var container = document.getElementById('scene-container');
+var scene = new THREE.Scene();
+var camera = new THREE.PerspectiveCamera(45,window.innerWidth/window.innerHeight,0.1,100);
+var renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setClearColor(0x0a0a12);
+container.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0x404060,0.6));
+var dl=new THREE.DirectionalLight(0x8888cc,0.8);dl.position.set(5,8,6);scene.add(dl);
+var pl1=new THREE.PointLight(0xb044ff,0.4,20);pl1.position.set(-3,4,3);scene.add(pl1);
+var pl2=new THREE.PointLight(0x00ffc8,0.3,20);pl2.position.set(3,-2,-4);scene.add(pl2);
+
+// Particles
+var PC=80,pPos=new Float32Array(PC*3),pVel=[];
+for(var pi=0;pi<PC;pi++){pPos[pi*3]=(Math.random()-.5)*16;pPos[pi*3+1]=(Math.random()-.5)*12;pPos[pi*3+2]=(Math.random()-.5)*16;pVel.push({x:(Math.random()-.5)*.003,y:.001+Math.random()*.002,z:(Math.random()-.5)*.003});}
+var pGeo=new THREE.BufferGeometry();pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+scene.add(new THREE.Points(pGeo,new THREE.PointsMaterial({color:0xb044ff,size:.04,transparent:true,opacity:.35,blending:THREE.AdditiveBlending})));
+function tickParticles(){for(var i=0;i<PC;i++){pPos[i*3]+=pVel[i].x;pPos[i*3+1]+=pVel[i].y;pPos[i*3+2]+=pVel[i].z;if(pPos[i*3+1]>6){pPos[i*3]=(Math.random()-.5)*16;pPos[i*3+1]=-6;pPos[i*3+2]=(Math.random()-.5)*16;}}pGeo.attributes.position.needsUpdate=true;}
+
+// ========================
+// CUBIES
+// ========================
+var cubieGroup = new THREE.Group();
+scene.add(cubieGroup);
+var cubies = [];
+
+var stickerGeo = new THREE.PlaneGeometry(0.88,0.88);
+var bodyGeo = new THREE.BoxGeometry(0.96,0.96,0.96);
+
+function makeRuneTex(symbol, bg){
+  var c=document.createElement('canvas');c.width=128;c.height=128;
+  var x=c.getContext('2d');
+  x.fillStyle='rgb('+((bg>>16)&255)+','+((bg>>8)&255)+','+(bg&255)+')';
+  x.fillRect(0,0,128,128);
+  x.font='bold 64px MedievalSharp,serif';x.textAlign='center';x.textBaseline='middle';
+  x.shadowColor='rgba(255,215,0,0.7)';x.shadowBlur=16;
+  x.fillStyle='rgba(255,245,200,0.9)';
+  x.fillText(symbol,64,64);x.shadowBlur=24;x.fillText(symbol,64,64);
+  return new THREE.CanvasTexture(c);
+}
+
+function initialColorId(gx,gy,gz,dir){
+  if(dir===0&&gx===1) return 'R';  // +x
+  if(dir===1&&gx===-1) return 'L'; // -x
+  if(dir===2&&gy===1) return 'U';  // +y
+  if(dir===3&&gy===-1) return 'D'; // -y
+  if(dir===4&&gz===1) return 'F';  // +z
+  if(dir===5&&gz===-1) return 'B'; // -z
+  return null;
+}
+
+// dir index: 0=+x,1=-x,2=+y,3=-y,4=+z,5=-z
+var DIR_POS = [
+  [0.501,0,0],[-0.501,0,0],[0,0.501,0],[0,-0.501,0],[0,0,0.501],[0,0,-0.501]
+];
+var DIR_ROT = [
+  [0,Math.PI/2,0],[0,-Math.PI/2,0],[-Math.PI/2,0,0],[Math.PI/2,0,0],[0,0,0],[0,Math.PI,0]
+];
+
+function buildCube(){
+  while(cubieGroup.children.length>0) cubieGroup.remove(cubieGroup.children[0]);
+  cubies=[];
+  for(var gx=-1;gx<=1;gx++){
+  for(var gy=-1;gy<=1;gy++){
+  for(var gz=-1;gz<=1;gz++){
+    var grp=new THREE.Group();
+    grp.position.set(gx*STEP,gy*STEP,gz*STEP);
+    var body=new THREE.Mesh(bodyGeo.clone(),new THREE.MeshStandardMaterial({color:INNER_COLOR,roughness:0.9}));
+    grp.add(body);
+    var isCenter=([gx,gy,gz].filter(function(v){return v===0;}).length===2);
+    var stickerMeshes=[];
+    for(var d=0;d<6;d++){
+      var cid=initialColorId(gx,gy,gz,d);
+      if(!cid) continue;
+      var mat;
+      if(isCenter){
+        mat=new THREE.MeshStandardMaterial({map:makeRuneTex(CENTER_RUNES[cid],FACE_COLORS[cid]),roughness:0.7,metalness:0.1});
+      } else {
+        mat=new THREE.MeshStandardMaterial({color:FACE_COLORS[cid],roughness:0.65,metalness:0.1});
+      }
+      var mesh=new THREE.Mesh(stickerGeo.clone(),mat);
+      mesh.position.set(DIR_POS[d][0],DIR_POS[d][1],DIR_POS[d][2]);
+      mesh.rotation.set(DIR_ROT[d][0],DIR_ROT[d][1],DIR_ROT[d][2]);
+      mesh.userData.colorId=cid;
+      mesh.userData.cubieIndex=-1; // set below
+      grp.add(mesh);
+      stickerMeshes.push(mesh);
+    }
+    var ci=cubies.length;
+    for(var si=0;si<stickerMeshes.length;si++) stickerMeshes[si].userData.cubieIndex=ci;
+    cubies.push({mesh:grp,stickerMeshes:stickerMeshes});
+    cubieGroup.add(grp);
+  }}}
+}
+buildCube();
+
+// ========================
+// HELPERS
+// ========================
+var _tmpV=new THREE.Vector3();
+var _tmpQ=new THREE.Quaternion();
+var _tmpM=new THREE.Matrix4();
+
+function cubieGridPos(c){
+  return [
+    Math.round(c.mesh.position.x/STEP),
+    Math.round(c.mesh.position.y/STEP),
+    Math.round(c.mesh.position.z/STEP)
+  ];
+}
+
+// Get world normal of a sticker
+function stickerWorldNormal(sticker){
+  var n=new THREE.Vector3(0,0,1);
+  sticker.getWorldQuaternion(_tmpQ);
+  n.applyQuaternion(_tmpQ).normalize();
+  return n;
+}
+
+// Snap to nearest axis direction, return index 0-5 (+x,-x,+y,-y,+z,-z)
+function snapToAxisIndex(v){
+  var ax=Math.abs(v.x),ay=Math.abs(v.y),az=Math.abs(v.z);
+  if(ax>ay&&ax>az) return v.x>0?0:1;
+  if(ay>az) return v.y>0?2:3;
+  return v.z>0?4:5;
+}
+
+// face direction index: U=2,D=3,F=4,B=5,R=0,L=1
+var FACE_DIR_IDX={U:2,D:3,F:4,B:5,R:0,L:1};
+
+function isFaceSolved(faceName){
+  var targetDir=FACE_DIR_IDX[faceName];
+  var colorIds=[];
+  for(var ci=0;ci<cubies.length;ci++){
+    var stickers=cubies[ci].stickerMeshes;
+    for(var si=0;si<stickers.length;si++){
+      var wn=stickerWorldNormal(stickers[si]);
+      if(snapToAxisIndex(wn)===targetDir){
+        colorIds.push(stickers[si].userData.colorId);
+      }
+    }
+  }
+  if(colorIds.length!==9) return false;
+  for(var i=1;i<9;i++) if(colorIds[i]!==colorIds[0]) return false;
+  return true;
+}
+
+function allFacesSolved(){
+  for(var i=0;i<FACE_IDS.length;i++) if(!isFaceSolved(FACE_IDS[i])) return false;
+  return true;
+}
+
+function getActiveLetters(){
+  var L={};
+  for(var i=0;i<FACE_IDS.length;i++){
+    if(isFaceSolved(FACE_IDS[i])) L[FACE_LETTER[FACE_IDS[i]]]=true;
+  }
+  for(var j=0;j<DUAL_BONUS.length;j++){
+    var b=DUAL_BONUS[j];
+    if(isFaceSolved(b.faces[0])&&isFaceSolved(b.faces[1])) L[b.letter]=true;
+  }
+  return L;
+}
+
+// ========================
+// ROTATION
+// ========================
+// Move info: axis (0=x,1=y,2=z), layer value, angle for CW
+var MOVE_INFO = {
+  U:{axis:1,layer:1,cwAngle:-Math.PI/2},
+  D:{axis:1,layer:-1,cwAngle:Math.PI/2},
+  R:{axis:0,layer:1,cwAngle:-Math.PI/2},
+  L:{axis:0,layer:-1,cwAngle:Math.PI/2},
+  F:{axis:2,layer:1,cwAngle:-Math.PI/2},
+  B:{axis:2,layer:-1,cwAngle:Math.PI/2}
+};
+
+function getCubiesInLayer(axis,layerVal){
+  var result=[];
+  for(var i=0;i<cubies.length;i++){
+    var gp=cubieGridPos(cubies[i]);
+    if(gp[axis]===layerVal) result.push(cubies[i]);
+  }
+  return result;
+}
+
+// Snap quaternion to nearest 90-degree-aligned rotation
+function snapQuat(q){
+  var m=new THREE.Matrix4().makeRotationFromQuaternion(q);
+  var e=m.elements;
+  for(var col=0;col<3;col++){
+    var ci=col*4;
+    var maxVal=0,maxRow=0;
+    for(var row=0;row<3;row++){
+      if(Math.abs(e[ci+row])>Math.abs(maxVal)){maxVal=e[ci+row];maxRow=row;}
+    }
+    e[ci]=0;e[ci+1]=0;e[ci+2]=0;
+    e[ci+maxRow]=maxVal>0?1:-1;
+  }
+  q.setFromRotationMatrix(m);
+  q.normalize();
+}
+
+var animating=false;
+var moveQueue=[];
+
+function animateMove(moveStr,duration,cb){
+  var face=moveStr.charAt(0);
+  var prime=moveStr.length>1;
+  var info=MOVE_INFO[face];
+  var angle=prime?-info.cwAngle:info.cwAngle;
+  var layerCubies=getCubiesInLayer(info.axis,info.layer);
+
+  // Create a pivot group as a child of cubieGroup
+  var pivot=new THREE.Group();
+  cubieGroup.add(pivot);
+
+  // Reparent: move cubie meshes from cubieGroup into pivot
+  // Since pivot is at (0,0,0) in cubieGroup space with no rotation,
+  // the cubies keep their same local coordinates
+  for(var i=0;i<layerCubies.length;i++){
+    var c=layerCubies[i];
+    cubieGroup.remove(c.mesh);
+    pivot.add(c.mesh);
+    // position stays the same since pivot is at origin of cubieGroup
+  }
+
+  var t0=performance.now();
+  function tick(now){
+    var t=Math.min((now-t0)/duration,1);
+    var ease=t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+    var curAngle=angle*ease;
+    // Set pivot rotation
+    if(info.axis===0) pivot.rotation.set(curAngle,0,0);
+    else if(info.axis===1) pivot.rotation.set(0,curAngle,0);
+    else pivot.rotation.set(0,0,curAngle);
+    if(t<1){requestAnimationFrame(tick);return;}
+
+    // Animation done. Read world transforms, reparent back to cubieGroup.
+    // Important: do this carefully without assigning .position directly
+    for(var j=0;j<layerCubies.length;j++){
+      var cc=layerCubies[j];
+      // Get world position and quaternion
+      var wp=new THREE.Vector3();
+      var wq=new THREE.Quaternion();
+      cc.mesh.getWorldPosition(wp);
+      cc.mesh.getWorldQuaternion(wq);
+      // Remove from pivot
+      pivot.remove(cc.mesh);
+      // Add back to cubieGroup
+      cubieGroup.add(cc.mesh);
+      // cubieGroup is at world origin with no rotation, so world = local
+      // Snap position to grid
+      cc.mesh.position.set(
+        Math.round(wp.x/STEP)*STEP,
+        Math.round(wp.y/STEP)*STEP,
+        Math.round(wp.z/STEP)*STEP
+      );
+      // Set quaternion and snap
+      cc.mesh.quaternion.set(wq.x,wq.y,wq.z,wq.w);
+      snapQuat(cc.mesh.quaternion);
+    }
+    cubieGroup.remove(pivot);
+    updateCipherDisplay();
+    if(cb) cb();
+  }
+  requestAnimationFrame(tick);
+}
+
+function queueMove(m,dur){
+  moveQueue.push({m:m,dur:dur||ANIM_MS});
+  if(!animating) processQueue();
+}
+function processQueue(){
+  if(moveQueue.length===0){animating=false;return;}
+  animating=true;
+  var item=moveQueue.shift();
+  playMoveSound();
+  animateMove(item.m,item.dur,processQueue);
+}
+
+// ========================
+// INPUT
+// ========================
+var raycaster=new THREE.Raycaster();
+var inputState='IDLE';
+var dragStartX=0,dragStartY=0;
+var hitCubieIdx=-1;
+var hitNormal=new THREE.Vector3();
+
+function getAllStickerMeshes(){
+  var arr=[];
+  for(var i=0;i<cubies.length;i++){
+    var s=cubies[i].stickerMeshes;
+    for(var j=0;j<s.length;j++) arr.push(s[j]);
+  }
+  return arr;
+}
+
+function doRaycast(sx,sy){
+  var ndc=new THREE.Vector2((sx/window.innerWidth)*2-1,-(sy/window.innerHeight)*2+1);
+  raycaster.setFromCamera(ndc,camera);
+  var meshes=getAllStickerMeshes();
+  var hits=raycaster.intersectObjects(meshes,false);
+  if(hits.length>0){
+    var h=hits[0];
+    var ci=h.object.userData.cubieIndex;
+    // World normal of the sticker
+    var wn=stickerWorldNormal(h.object);
+    return {cubieIndex:ci,normal:wn};
+  }
+  return null;
+}
+
+function determineMoveFromDrag(cubieIdx,faceNormal,dx,dy){
+  // Which axis is the face normal on?
+  var faDirIdx=snapToAxisIndex(faceNormal);
+  // axis: 0,1=x  2,3=y  4,5=z
+  var faceAxisNum=Math.floor(faDirIdx/2); // 0=x,1=y,2=z
+
+  // Camera right and up
+  var camFwd=new THREE.Vector3();camera.getWorldDirection(camFwd);
+  var camRight=new THREE.Vector3().crossVectors(camFwd,camera.up).normalize();
+  var camUp=new THREE.Vector3().crossVectors(camRight,camFwd).normalize();
+
+  // World drag vector
+  var wd=new THREE.Vector3(
+    camRight.x*dx+camUp.x*(-dy),
+    camRight.y*dx+camUp.y*(-dy),
+    camRight.z*dx+camUp.z*(-dy)
+  );
+  // Project onto face plane
+  var dot=wd.dot(faceNormal);
+  var proj=new THREE.Vector3(wd.x-faceNormal.x*dot, wd.y-faceNormal.y*dot, wd.z-faceNormal.z*dot);
+  if(proj.length()<0.001) return null;
+
+  // Two candidate axes (not the face axis)
+  var candidates=[];
+  if(faceAxisNum!==0) candidates.push(0);
+  if(faceAxisNum!==1) candidates.push(1);
+  if(faceAxisNum!==2) candidates.push(2);
+
+  // Which one does the projected drag align with most?
+  var axisVecs=[new THREE.Vector3(1,0,0),new THREE.Vector3(0,1,0),new THREE.Vector3(0,0,1)];
+  var bestDragAxis=candidates[0],bestDot=0;
+  for(var i=0;i<candidates.length;i++){
+    var d=Math.abs(proj.dot(axisVecs[candidates[i]]));
+    if(d>bestDot){bestDot=d;bestDragAxis=candidates[i];}
+  }
+
+  // Rotation axis = the other candidate
+  var rotAxisNum=candidates[0]===bestDragAxis?candidates[1]:candidates[0];
+
+  // Layer from cubie position
+  var gp=cubieGridPos(cubies[cubieIdx]);
+  var layerVal=gp[rotAxisNum];
+
+  // Map to face
+  var face=null;
+  var axisNames=['x','y','z'];
+  // rotAxisNum=0→x→R(+1)/L(-1), 1→y→U(+1)/D(-1), 2→z→F(+1)/B(-1)
+  if(rotAxisNum===0){face=layerVal===1?'R':layerVal===-1?'L':null;}
+  else if(rotAxisNum===1){face=layerVal===1?'U':layerVal===-1?'D':null;}
+  else{face=layerVal===1?'F':layerVal===-1?'B':null;}
+  if(!face) return null;
+
+  // CW or CCW: cross(faceNormal, projectedDrag) · rotAxis
+  var rotAxisVec=axisVecs[rotAxisNum];
+  var cross=new THREE.Vector3().crossVectors(faceNormal,proj.clone().normalize());
+  var crossDot=cross.dot(rotAxisVec);
+
+  // If crossDot and cwAngle have same sign → natural CW → no prime
+  var cwAngle=MOVE_INFO[face].cwAngle;
+  var prime=(crossDot*cwAngle<0);
+
+  return face+(prime?"'":"");
+}
+
+// Orbit — quaternion-based, no pole lock
+var oRadius=8.5;
+var oPrevX=0,oPrevY=0;
+var orbitQuat=new THREE.Quaternion();
+// Initialize from a nice starting angle
+(function(){
+  var startPos=new THREE.Vector3(4.5,3.5,5.5).normalize();
+  var defaultDir=new THREE.Vector3(0,0,1);
+  var q=new THREE.Quaternion();
+  q.setFromUnitVectors(defaultDir,startPos);
+  orbitQuat.copy(q);
+})();
+function updateCam(){
+  var dir=new THREE.Vector3(0,0,1).applyQuaternion(orbitQuat);
+  camera.position.set(dir.x*oRadius,dir.y*oRadius,dir.z*oRadius);
+  // Derive up from quaternion to avoid flip at poles
+  var up=new THREE.Vector3(0,1,0).applyQuaternion(orbitQuat);
+  camera.up.set(up.x,up.y,up.z);
+  camera.lookAt(0,0,0);
+}
+updateCam();
+
+// Camera snap animation
+var cameraAnimating=false;
+function animateCameraTo(targetQuat,duration){
+  if(cameraAnimating) return;
+  cameraAnimating=true;
+  var startQuat=orbitQuat.clone();
+  var t0=performance.now();
+  duration=duration||400;
+  function tick(now){
+    var t=Math.min((now-t0)/duration,1);
+    var e=t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+    THREE.Quaternion.slerp(startQuat,targetQuat,orbitQuat,e);
+    updateCam();
+    if(t<1) requestAnimationFrame(tick);
+    else cameraAnimating=false;
+  }
+  requestAnimationFrame(tick);
+}
+
+function quatFromDirection(camPos){
+  // Build quaternion that maps (0,0,1) to camPos direction
+  var dir=camPos.clone().normalize();
+  var q=new THREE.Quaternion();
+  q.setFromUnitVectors(new THREE.Vector3(0,0,1),dir);
+  return q;
+}
+
+// Snap views: numpad-style or number keys
+// Pre-defined camera angles
+var s=1/Math.sqrt(2), t3=1/Math.sqrt(3);
+var SNAP_VIEWS = {
+  '1': [0,0,1],    // Front
+  '2': [0,0,-1],   // Back
+  '3': [1,0,0],    // Right
+  '4': [-1,0,0],   // Left
+  '5': [0,1,0.001],// Top
+  '6': [0,-1,0.001],// Bottom
+  '7': [t3,t3,t3],         // Front-top-right
+  '8': [-t3,t3,t3],        // Front-top-left
+  '9': [t3,t3,-t3],        // Back-top-right
+  '0': [-t3,t3,-t3],       // Back-top-left
+  'fr': [t3,-t3,t3],       // Front-bottom-right
+  'fl': [-t3,-t3,t3],      // Front-bottom-left
+  'q': [s,0,s],
+  'w': [0,s,s],
+  'e': [s,s,0],
+  'a': [-s,0,s],
+};
+
+window.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){primerOverlay.classList.remove('visible');return;}
+  var key=e.key.toLowerCase();
+  if(SNAP_VIEWS[key]){
+    var v=SNAP_VIEWS[key];
+    var targetQ=quatFromDirection(new THREE.Vector3(v[0],v[1],v[2]));
+    animateCameraTo(targetQ,350);
+  }
+});
+
+// Wire up nav buttons
+var navBtns=document.querySelectorAll('#cam-nav button[data-view]');
+for(var ni=0;ni<navBtns.length;ni++){
+  (function(btn){
+    btn.addEventListener('click',function(e){
+      e.stopPropagation();
+      var key=btn.getAttribute('data-view');
+      if(SNAP_VIEWS[key]){
+        var v=SNAP_VIEWS[key];
+        var targetQ=quatFromDirection(new THREE.Vector3(v[0],v[1],v[2]));
+        animateCameraTo(targetQ,350);
+      }
+    });
+  })(navBtns[ni]);
+}
+
+var victoryTriggered=false;
+
+function onDown(sx,sy,rb){
+  if(victoryTriggered) return;
+  if(rb){inputState='ORBIT';oPrevX=sx;oPrevY=sy;return;}
+  dragStartX=sx;dragStartY=sy;
+  var hit=doRaycast(sx,sy);
+  if(hit){
+    inputState='FACE_DRAG';
+    hitCubieIdx=hit.cubieIndex;
+    hitNormal.copy(hit.normal);
+  }
+  // Left click on empty space does nothing — orbit requires right click
+}
+function onMove(sx,sy){
+  if(inputState==='ORBIT'){
+    var dx=-(sx-oPrevX)*0.006;
+    var dy=-(sy-oPrevY)*0.006;
+    // Rotate around camera's local right (vertical drag) and camera's local up (horizontal drag)
+    var camRight=new THREE.Vector3();
+    var camUp=new THREE.Vector3();
+    var camFwd=new THREE.Vector3();
+    camera.getWorldDirection(camFwd);
+    camRight.crossVectors(camFwd,camera.up).normalize();
+    camUp.copy(camera.up).normalize();
+    var qH=new THREE.Quaternion().setFromAxisAngle(camUp,dx);
+    var qV=new THREE.Quaternion().setFromAxisAngle(camRight,dy);
+    orbitQuat.premultiply(qV).premultiply(qH).normalize();
+    oPrevX=sx;oPrevY=sy;updateCam();
+  } else if(inputState==='FACE_DRAG'&&hitCubieIdx>=0){
+    var dx=sx-dragStartX,dy=sy-dragStartY;
+    if(dx*dx+dy*dy>DRAG_THRESHOLD*DRAG_THRESHOLD){
+      var mv=determineMoveFromDrag(hitCubieIdx,hitNormal,dx,dy);
+      if(mv) queueMove(mv,ANIM_MS);
+      inputState='IDLE';hitCubieIdx=-1;
+    }
+  }
+}
+function onUp(){inputState='IDLE';hitCubieIdx=-1;}
+
+var cvs=renderer.domElement;
+cvs.addEventListener('mousedown',function(e){e.preventDefault();onDown(e.clientX,e.clientY,e.button===2);});
+window.addEventListener('mousemove',function(e){onMove(e.clientX,e.clientY);});
+window.addEventListener('mouseup',function(){onUp();});
+cvs.addEventListener('contextmenu',function(e){e.preventDefault();});
+cvs.addEventListener('touchstart',function(e){e.preventDefault();
+  if(e.touches.length===1)onDown(e.touches[0].clientX,e.touches[0].clientY,false);
+  else if(e.touches.length>=2){inputState='ORBIT';oPrevX=(e.touches[0].clientX+e.touches[1].clientX)/2;oPrevY=(e.touches[0].clientY+e.touches[1].clientY)/2;}
+},{passive:false});
+cvs.addEventListener('touchmove',function(e){e.preventDefault();
+  if(e.touches.length===1)onMove(e.touches[0].clientX,e.touches[0].clientY);
+  else if(e.touches.length>=2)onMove((e.touches[0].clientX+e.touches[1].clientX)/2,(e.touches[0].clientY+e.touches[1].clientY)/2);
+},{passive:false});
+cvs.addEventListener('touchend',function(){onUp();},{passive:false});
+cvs.addEventListener('wheel',function(e){e.preventDefault();oRadius=Math.max(5,Math.min(18,oRadius+e.deltaY*0.01));updateCam();},{passive:false});
+window.addEventListener('resize',function(){camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);});
+
+// ========================
+// CIPHER
+// ========================
+var cipherEl=document.getElementById('cipher-display');
+function buildCipherHTML(){
+  var h='';
+  for(var i=0;i<CIPHER_ARR.length;i++){
+    var c=CIPHER_ARR[i];
+    if(c.type==='space')h+='<span class="cc">&nbsp;</span>';
+    else if(c.type==='literal')h+='<span class="cc literal">'+c.ch+'</span>';
+    else h+='<span class="cc" data-i="'+i+'" data-s="'+c.sym+'" data-l="'+c.letter+'">'+c.sym+'</span>';
+  }
+  cipherEl.innerHTML=h;
+}
+buildCipherHTML();
+
+function updateCipherDisplay(){
+  var active=getActiveLetters();
+  var els=cipherEl.querySelectorAll('.cc[data-s]');
+  for(var i=0;i<els.length;i++){
+    var el=els[i];
+    var sym=el.getAttribute('data-s');
+    var lt=el.getAttribute('data-l');
+    var should=!!active[lt.toUpperCase()];
+    var isDec=el.classList.contains('decoded');
+    if(should&&!isDec){
+      el.textContent=lt;el.classList.add('decoded');el.classList.remove('unflash');
+      el.classList.add('flash');(function(e){setTimeout(function(){e.classList.remove('flash');},500);})(el);
+    } else if(!should&&isDec){
+      el.textContent=sym;el.classList.remove('decoded');el.classList.remove('flash');
+      el.classList.add('unflash');(function(e){setTimeout(function(){e.classList.remove('unflash');},400);})(el);
+    }
+  }
+  if(allFacesSolved()) triggerVictory();
+}
+
+// ========================
+// VICTORY
+// ========================
+function triggerVictory(){
+  if(victoryTriggered)return;victoryTriggered=true;
+  var _v=[116,104,101,32,115,105,120,116,104,32,115,105,99,107,32,
+    115,104,101,105,107,39,115,32,115,105,120,116,104,32,
+    115,104,101,101,112,39,115,32,115,105,99,107];
+  var s='';for(var i=0;i<_v.length;i++)s+=String.fromCharCode(_v[i]);
+  document.getElementById('victory-phrase').textContent=s;
+  setTimeout(function(){document.getElementById('victory-overlay').classList.add('visible');playUnlockSound();},600);
+}
+
+// ========================
+// SOUND
+// ========================
+var actx=null;
+function ga(){if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();return actx;}
+function playMoveSound(){try{var c=ga(),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=100+Math.random()*80;g.gain.setValueAtTime(.05,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.1);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.1);}catch(e){}}
+function playUnlockSound(){try{var c=ga();var freqs=[440,554,659,880];for(var i=0;i<freqs.length;i++){var o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=freqs[i];g.gain.setValueAtTime(.1,c.currentTime+i*.15);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+i*.15+.6);o.connect(g);g.connect(c.destination);o.start(c.currentTime+i*.15);o.stop(c.currentTime+i*.15+.6);}}catch(e){}}
+
+// ========================
+// SCRAMBLE
+// ========================
+function genScramble(n){
+  var mv=[],fs='UDFRBL',last='';
+  for(var i=0;i<n;i++){var f;do{f=fs.charAt(Math.floor(Math.random()*6));}while(f===last);last=f;mv.push(f+(Math.random()<.5?"'":""));}
+  return mv;
+}
+function doScramble(onDone){
+  var mv=genScramble(28);
+  var idx=0;
+  function step(){
+    if(idx>=mv.length){
+      // Check all unsolved
+      var anySolved=false;
+      for(var i=0;i<FACE_IDS.length;i++){if(isFaceSolved(FACE_IDS[i])){anySolved=true;break;}}
+      if(anySolved){var extra=genScramble(8);for(var j=0;j<extra.length;j++)mv.push(extra[j]);}
+      if(idx>=mv.length){if(onDone)onDone();return;}
+    }
+    queueMove(mv[idx],SCRAMBLE_MS);idx++;
+    var iv=setInterval(function(){if(moveQueue.length<2){clearInterval(iv);step();}},15);
+  }
+  step();
+}
+
+// ========================
+// PRIMER
+// ========================
+var primerOverlay=document.getElementById('primer-overlay');
+document.getElementById('primer-trigger').addEventListener('click',function(){primerOverlay.classList.add('visible');});
+primerOverlay.addEventListener('click',function(e){if(e.target===primerOverlay)primerOverlay.classList.remove('visible');});
+document.getElementById('scatter-btn').addEventListener('click',function(){
+  primerOverlay.classList.remove('visible');
+  victoryTriggered=false;
+  document.getElementById('victory-overlay').classList.remove('visible');
+  buildCube();
+  cipherEl.classList.remove('visible');buildCipherHTML();
+  setTimeout(function(){doScramble(function(){
+    var w=setInterval(function(){if(!animating&&moveQueue.length===0){clearInterval(w);cipherEl.classList.add('visible');updateCipherDisplay();}},30);
+  });},300);
+});
+
+// ========================
+// RENDER
+// ========================
+(function render(){requestAnimationFrame(render);tickParticles();renderer.render(scene,camera);})();
+
+// ========================
+// STARTUP
+// ========================
+setTimeout(function(){doScramble(function(){
+  var w=setInterval(function(){if(!animating&&moveQueue.length===0){clearInterval(w);
+    setTimeout(function(){cipherEl.classList.add('visible');updateCipherDisplay();},200);
+  }},30);
+});},1000);
+
+})();
+</script>
+</body>
+</html>
